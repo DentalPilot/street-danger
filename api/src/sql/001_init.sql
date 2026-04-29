@@ -16,4 +16,6 @@ CREATE TABLE IF NOT EXISTS incidents (
 );
 
 CREATE INDEX IF NOT EXISTS idx_incidents_geom ON incidents USING GIST ((geom::geometry));
+CREATE INDEX IF NOT EXISTS idx_incidents_occurred_at ON incidents (occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_incidents_segment_id ON incidents (segment_id);
 CREATE INDEX IF NOT EXISTS idx_segments_geom ON street_segments USING GIST ((geom::geometry));

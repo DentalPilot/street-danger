@@ -1,15 +1,49 @@
 version: "3.8"
+
 services:
   db:
     image: postgis/postgis:15-3.4
     container_name: streetdanger-db
     environment:
       POSTGRES_DB: streetdanger
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: ${PGUSER:-postgres}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-postgres}
     ports:
       - "5432:5432"
     volumes:
       - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d streetdanger"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./api
+    container_name: streetdanger-api
+    ports:
+      - "4000:4000"
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: streetdanger
+      PGUSER: ${PGUSER:-postgres}
+      PGPASSWORD: ${PGPASSWORD:-postgres}
+      PORT: 4000
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:4000}
+    container_name: streetdanger-web
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
 volumes:
   dbdata:
