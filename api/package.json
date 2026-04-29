@@ -1,16 +1,19 @@
 {
-  "name": "api",
+  "name": "streetdanger-api",
   "version": "1.0.0",
-  "main": "index.js",
+  "description": "StreetDanger API — danger-scored street segments and pedestrian routing for Toronto",
+  "main": "dist/index.js",
   "scripts": {
-    "dev": "nodemon src/index.cjs",
-    "start": "node src/index.cjs",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsc",
+    "migrate": "bash scripts/migrate.sh",
+    "import": "tsx scripts/import_csv.ts",
+    "test": "node --experimental-vm-modules node_modules/.bin/jest"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
   "dependencies": {
     "@fastify/cors": "^11.1.0",
     "csv-parse": "^6.1.0",
@@ -20,6 +23,10 @@
   },
   "devDependencies": {
     "@types/node": "^24.2.1",
+    "@types/pg": "^8.11.6",
+    "jest": "^29.7.0",
+    "@types/jest": "^29.5.12",
+    "ts-jest": "^29.1.2",
     "nodemon": "^3.1.10",
     "ts-node": "^10.9.2",
     "tsx": "^4.20.3",

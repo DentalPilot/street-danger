@@ -1,5 +1,5 @@
 // App.tsx
-import { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   MapContainer, TileLayer, Polyline, CircleMarker, Tooltip,
   ZoomControl, useMap, useMapEvents, Pane
@@ -297,9 +297,11 @@ export default function App() {
   const [navIndex, setNavIndex] = useState(0);
   const [navMode, setNavMode]   = useState(false);
 
-  // Geolocation while navigating
-  const watchIdRef = useRef<number| null>(null);
+  // Geolocation while navigating (reserved for future live-tracking)
+  const _watchIdRef = useRef<number| null>(null);
+  void _watchIdRef;
   const [userPos, setUserPos] = useState<[number,number] | null>(null);
+  void userPos;
 
   // Address fields
   const [fromText, setFromText] = useState(''); const [toText, setToText] = useState('');
@@ -425,14 +427,6 @@ export default function App() {
     else { setToText(label); setToPt(ll); setToSug([]); }
   }
 
-  // Route latlngs for badge time/distance
-  const routeLatLngs = useMemo<[number,number][] | null>(() => {
-    const geom = (safeRoute?.geojson || fastRoute?.geojson);
-    if (!geom) return null;
-    const parts = routeParts(geom);
-    return parts.length ? parts.flat() : null;
-  }, [safeRoute, fastRoute]);
-
   // Autofit when step changes during nav
   useEffect(() => {
     if (!navMode || !navSteps.length) return;
@@ -525,7 +519,7 @@ export default function App() {
                         </div>
                         <div style={{fontSize:12, color:'#666', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis'}}>
                           {[
-                            (s.class&&s.type)?(s.type.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())):null,
+                            (s.class&&s.type)?(s.type.replace(/_/g,' ').replace(/\b\w/g,(c: string)=>c.toUpperCase())):null,
                             s.address?.neighbourhood || s.address?.suburb,
                             s.address?.city || s.address?.town || s.address?.village,
                             s.address?.state || 'ON'
@@ -544,7 +538,7 @@ export default function App() {
                 onClick={() => {
                   if (!fromPt && !toPt) return;
                   const f=fromPt, t=toPt, ft=fromText, tt=toText;
-                  setFromPt(t as any); setToPt(f as any); setFromText(tt); setToText(ft);
+                  setFromPt(t); setToPt(f); setFromText(tt); setToText(ft);
                 }}
               >↔</button>
 
@@ -565,7 +559,7 @@ export default function App() {
                         </div>
                         <div style={{fontSize:12, color:'#666', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis'}}>
                           {[
-                            (s.class&&s.type)?(s.type.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())):null,
+                            (s.class&&s.type)?(s.type.replace(/_/g,' ').replace(/\b\w/g,(c: string)=>c.toUpperCase())):null,
                             s.address?.neighbourhood || s.address?.suburb,
                             s.address?.city || s.address?.town || s.address?.village,
                             s.address?.state || 'ON'
@@ -651,7 +645,7 @@ export default function App() {
         zoom={13}
         zoomControl={false}
         style={{height:'100%',width:'100%'}}
-        whenCreated={(m)=> (mapRef.current = m)}
+        ref={mapRef}
       >
         <IncidentsHeat points={incidents} visible={activeTab === 'heat'} />
         <ZoomControl position="topleft" />
@@ -688,27 +682,24 @@ export default function App() {
 
         {/* Safest route: blue w/ white casing */}
         {activeTab!=='heat' && safeRoute?.geojson && routeParts(safeRoute.geojson).map((pts,i)=>(
-          <>
-            <Polyline key={`safe-case-${i}`} pane="routes" positions={pts} pathOptions={{ color:'#fff', weight:10, opacity:0.95, lineCap:'round' }} />
-            <Polyline key={`safe-${i}`} pane="routes" positions={pts} pathOptions={{ color:'#1f78b4', weight:6, opacity:1, lineCap:'round' }}>
+          <React.Fragment key={`safe-group-${i}`}>
+            <Polyline pane="routes" positions={pts} pathOptions={{ color:'#fff', weight:10, opacity:0.95, lineCap:'round' }} />
+            <Polyline pane="routes" positions={pts} pathOptions={{ color:'#1f78b4', weight:6, opacity:1, lineCap:'round' }}>
               <Tooltip sticky>Safest route</Tooltip>
             </Polyline>
-          </>
+          </React.Fragment>
         ))}
 
         {/* Current nav step highlight */}
         {activeTab!=='heat' && navMode && navSteps[navIndex]?.coords && (
-          <>
-<Polyline
-  key={`safe-${i}`}
-  pane="routes"
-  positions={pts}
-  pathOptions={{ color:'#1f78b4', weight:6, opacity:0.8, lineCap:'round' }}
->
-  <Tooltip sticky>Safest route</Tooltip>
-</Polyline>
-
-          </>
+          <Polyline
+            key={`nav-step-${navIndex}`}
+            pane="routes"
+            positions={navSteps[navIndex].coords}
+            pathOptions={{ color:'#ff6600', weight:8, opacity:0.9, lineCap:'round' }}
+          >
+            <Tooltip sticky>Step {navIndex + 1}: {navSteps[navIndex].text}</Tooltip>
+          </Polyline>
         )}
 
         {/* Street heat lines */}
